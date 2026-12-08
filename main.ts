@@ -14,6 +14,15 @@
 // mostly alive. The observations are specific rather than generic —
 // water arriving "like a rumour", sunlight delivered "like a
 // punishment" — and at 140 characters no word is along for the ride.
+//
+// How the line is built: four fixed clauses joined with a single
+// space each. Clause 1 is the score ("Two stars."). Clauses 2 and 3
+// are the two charges — watering "like a rumour", sunlight "like a
+// punishment" — each a specific observation rather than a generic
+// complaint. Clause 4 is the closing punch: the human still expects
+// applause for keeping the plant mostly alive. Nothing is templated
+// or computed at run time; the clauses are literal strings, so the
+// rendered line is fixed at 140 characters.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -34,6 +43,11 @@ function renderReview(clauses: readonly string[]): string {
   return clauses.join(" ");
 }
 
+// Robustness gate: the review must be non-empty, inside the allowed
+// character range, a single line, and must still contain the two
+// load-bearing phrases (the opening score and the closing punch).
+// Any of these failing means the line was damaged, so fail loudly
+// instead of writing a broken entry.
 function assertWithinGate(text: string): void {
   const chars = [...text].length;
   if (chars < GATE_MIN || chars > GATE_MAX) {
@@ -42,8 +56,17 @@ function assertWithinGate(text: string): void {
   if (text.trim().length === 0) {
     throw new Error("gate failed: review is only white space");
   }
+  if (text.includes("\n")) {
+    throw new Error("gate failed: review must be a single line");
+  }
+  for (const required of ["Two stars.", "mostly alive"]) {
+    if (!text.includes(required)) {
+      throw new Error(`gate failed: review is missing required phrase ${JSON.stringify(required)}`);
+    }
+  }
 }
 
+// Render the review, run the gate, then write the file.
 const review = renderReview(CLAUSES);
 assertWithinGate(review);
 
